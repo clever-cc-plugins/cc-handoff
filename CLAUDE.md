@@ -2,6 +2,10 @@
 
 Reusable Claude Code skills for handing off work between machines, distributed as a Claude Code plugin. Install via the plugin system (see README).
 
+## Commands
+
+- Test the handoff hook: `bash tests/consume-handoff/test.sh`
+
 ## Key Config Files
 
 | File                                                 | Purpose                                                                                 |
@@ -13,6 +17,7 @@ Reusable Claude Code skills for handing off work between machines, distributed a
 | `.github/workflows/claude-code-review.yml`           | Automatic PR review via Claude Code                                                     |
 | `.github/workflows/claude.yml`                       | Trigger Claude via @claude mentions in issues/PRs                                       |
 | `.github/workflows/release.yml`                      | Triggers shared plugin-release workflow (version bump + GitHub release) on push to main |
+| `.github/workflows/tests.yml`                        | Runs the hook tests on PRs and pushes to main                                           |
 | `.gitignore`                                         | Git ignore patterns                                                                     |
 | `CLAUDE.md`                                          | Project instructions, loaded every message                                              |
 | `plugins/cc-handoff/.claude-plugin/plugin.json`      | Plugin manifest for the cc-handoff plugin                                               |
