@@ -120,7 +120,7 @@ After writing the file, the skill reminds you to commit and push before you swit
 
 ### Resuming on Another Machine
 
-Pull the latest commit and start Claude Code as usual. A plugin hook checks for `HANDOFF.md` when a fresh session starts, loads it into context, and deletes it. If the file is longer than about 9,000 characters, the hook leaves it in place and asks Claude to read and delete it, because Claude Code shortens long hook output. Resumed sessions are left alone, and no per-project setup is required. Claude continues where the last session stopped and tells you that context was restored.
+Pull the latest commit and start Claude Code as usual. A plugin hook checks for `HANDOFF.md` when a fresh session starts, loads it into context, and deletes it. If the file is too long for hook output (roughly 9,000 characters or more), the hook leaves it in place and asks Claude to read and delete it, because Claude Code shortens long hook output. Resumed sessions are left alone, and no per-project setup is required. Claude continues where the last session stopped and tells you that context was restored.
 
 The hook only deletes the local working-tree copy. If you committed `HANDOFF.md`, commit and push the deletion too (`git add -A && git commit -m "chore: consume handoff" && git push`). Otherwise the file reappears the next time this or another machine pulls that commit, and a session consumes it again.
 

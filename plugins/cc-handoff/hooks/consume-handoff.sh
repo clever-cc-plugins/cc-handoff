@@ -19,21 +19,22 @@ cwd=$(echo "$input" | jq -r '.cwd // "."')
 file="$cwd/HANDOFF.md"
 [ -f "$file" ] || exit 0
 
-emit() {
-  jq -n --arg context "$1" '{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": $context}}'
+to_json() {
+  printf '%s' "$1" | jq -Rs '{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": .}}'
 }
 
 content=$(cat "$file") || exit 0
 
+preamble="A HANDOFF.md file from the previous session was found and has been consumed (deleted). Read it, continue from where the last session left off, and let the user know context was restored."
+output=$(to_json "$preamble"$'\n\n---\n\n'"$content") || exit 0
+
 # Claude Code cuts hook output over 10,000 characters down to a preview. Leave a
 # longer file in place and have Claude read it, so nothing is lost.
-if [ "${#content}" -gt 9000 ]; then
-  emit "A HANDOFF.md file from the previous session was found, but it is too long to load automatically. Read all of $file, delete it so a later session doesn't pick it up again, continue from where the last session left off, and let the user know context was restored."
+if [ "${#output}" -ge 10000 ]; then
+  to_json "A HANDOFF.md file from the previous session was found, but it is too long to load automatically. Read all of $file, delete it so a later session doesn't pick it up again, continue from where the last session left off, and let the user know context was restored."
   exit 0
 fi
 
-preamble="A HANDOFF.md file from the previous session was found and has been consumed (deleted). Read it, continue from where the last session left off, and let the user know context was restored."
-
 # Delete only once the content has been handed over.
-emit "$preamble"$'\n\n---\n\n'"$content" && rm -f "$file"
+printf '%s\n' "$output" && rm -f "$file"
 exit 0

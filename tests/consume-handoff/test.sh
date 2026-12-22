@@ -39,9 +39,22 @@ for source in resume clear compact; do
   assert_eq "$source keeps the file" "kept" "$(file_state)"
 done
 
-# 12,000 characters is over Claude Code's cap for hook output, 200,000 also over
+new_project
+head -c 9000 /dev/zero | tr '\0' 'x' > "$tmp/HANDOFF.md"
+out="$(run_hook startup)"
+assert_eq "a file just under the cap is loaded in full" "1" "$(context "$out" | grep -cE '^x{9000}$')"
+assert_eq "a file just under the cap is deleted afterwards" "deleted" "$(file_state)"
+
+# 8,500 characters of text, but 17,000 once JSON escapes the quotes.
+new_project
+head -c 8500 /dev/zero | tr '\0' '"' > "$tmp/HANDOFF.md"
+out="$(run_hook startup)"
+assert_eq "a file that only exceeds the cap as JSON is kept" "kept" "$(file_state)"
+assert_eq "its output stays under the cap" "yes" "$([[ ${#out} -gt 0 && ${#out} -lt 10000 ]] && echo yes || echo no)"
+
+# 10,000 and 12,000 characters are over Claude Code's cap for hook output, 200,000 also over
 # the kernel's limit for a single command-line argument.
-for size in 12000 200000; do
+for size in 10000 12000 200000; do
   new_project
   head -c "$size" /dev/zero | tr '\0' 'x' > "$tmp/HANDOFF.md"
   out="$(run_hook startup)"
@@ -54,7 +67,7 @@ done
 new_project
 echo "note" > "$tmp/HANDOFF.md"
 mkdir "$tmp/bin"
-printf '#!/usr/bin/env bash\n[[ "$1" == "-n" ]] && exit 1\nexec "%s" "$@"\n' "$(command -v jq)" > "$tmp/bin/jq"
+printf '#!/usr/bin/env bash\n[[ "$1" == "-r" ]] || exit 1\nexec "%s" "$@"\n' "$(command -v jq)" > "$tmp/bin/jq"
 chmod +x "$tmp/bin/jq"
 jq -n --arg cwd "$tmp" '{source: "startup", cwd: $cwd}' | PATH="$tmp/bin:$PATH" "$hook" >/dev/null 2>&1
 assert_eq "the file survives when the output can't be built" "kept" "$(file_state)"
