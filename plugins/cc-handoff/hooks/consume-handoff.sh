@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# SessionStart: if HANDOFF.md exists at the start of a fresh session, read it
-# into context and delete it, so it can't be re-consumed on a later start.
-# A file too long for hook output stays in place, and Claude reads it instead.
+# SessionStart: if HANDOFF.md exists at the start of a fresh session, load it
+# into context. The hook never deletes the file: it can't tell whether this
+# session is the one meant to continue the work or an unrelated one (a scripted
+# `claude -p` run, a parallel session). Claude deletes it on taking up the work.
+# A file too long for hook output isn't loaded; Claude reads it instead.
 # Only fires on "startup" (not "resume"/"clear"/"compact"), so continuing an
-# existing session never deletes a HANDOFF.md written earlier in that same
-# session. This only deletes the working-tree copy — if HANDOFF.md was
-# already committed and pushed, the deletion still needs to be committed and
-# pushed too, or the file will reappear (and be re-consumed) on machines that
-# pull the old commit.
+# existing session never picks up a HANDOFF.md written earlier in that same
+# session.
 input=$(cat)
 source=$(echo "$input" | jq -r '.source // ""')
 case "$source" in
@@ -15,9 +14,14 @@ case "$source" in
   *) exit 0 ;;
 esac
 
+# The start directory wins; otherwise look in the repository root.
 cwd=$(echo "$input" | jq -r '.cwd // "."')
 file="$cwd/HANDOFF.md"
-[ -f "$file" ] || exit 0
+if [ ! -f "$file" ]; then
+  root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || exit 0
+  file="$root/HANDOFF.md"
+  [ -f "$file" ] || exit 0
+fi
 
 to_json() {
   printf '%s' "$1" | jq -Rs '{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": .}}'
@@ -25,16 +29,18 @@ to_json() {
 
 content=$(cat "$file") || exit 0
 
-preamble="A HANDOFF.md file from the previous session was found and has been consumed (deleted). Read it, continue from where the last session left off, and let the user know context was restored."
-output=$(to_json "$preamble"$'\n\n---\n\n'"$content") || exit 0
+found="A HANDOFF.md file from a previous session was found at $file. It has not been deleted, because this session may not be the one meant to continue that work."
+rules="- If the user wants to continue that work: delete $file so a later session doesn't pick it up again, continue from where the last session left off, and let the user know context was restored.
+- If the user asks for something unrelated, or this is an automated run with its own task: leave the file in place, don't act on the handoff, and do only what was asked.
+- If it is unclear (for example, the user only says hello): mention the handoff and ask whether to continue it. Keep the file until they say yes."
 
-# Claude Code cuts hook output over 10,000 characters down to a preview. Leave a
-# longer file in place and have Claude read it, so nothing is lost.
+output=$(to_json "$found"$'\n\n'"$rules"$'\n\n---\n\n'"$content") || exit 0
+
+# Claude Code cuts hook output over 10,000 characters down to a preview. Have
+# Claude read a longer file itself.
 if [ "${#output}" -ge 10000 ]; then
-  to_json "A HANDOFF.md file from the previous session was found, but it is too long to load automatically. Read all of $file, delete it so a later session doesn't pick it up again, continue from where the last session left off, and let the user know context was restored."
-  exit 0
+  output=$(to_json "$found It is too long to load automatically. Read all of $file before you continue that work or delete the file."$'\n\n'"$rules") || exit 0
 fi
 
-# Delete only once the content has been handed over.
-printf '%s\n' "$output" && rm -f "$file"
+printf '%s\n' "$output"
 exit 0

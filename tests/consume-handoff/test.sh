@@ -16,8 +16,8 @@ new_project() {
   tmpdirs+=("$tmp")
 }
 
-run_hook() { # source; hooks.json runs the script directly, so do the same here
-  jq -n --arg source "$1" --arg cwd "$tmp" '{source: $source, cwd: $cwd}' | "$hook" 2>/dev/null
+run_hook() { # source [cwd]; hooks.json runs the script directly, so do the same here
+  jq -n --arg source "$1" --arg cwd "${2:-$tmp}" '{source: $source, cwd: $cwd}' | "$hook" 2>/dev/null
 }
 
 context() { jq -r '.hookSpecificOutput.additionalContext' <<<"$1"; }
@@ -30,7 +30,22 @@ new_project
 printf '# Handoff\n\nFix "auth" für $USER\n' > "$tmp/HANDOFF.md"
 out="$(run_hook startup)"
 assert_eq "a normal file is loaded into context" "1" "$(context "$out" | grep -cF 'Fix "auth" für $USER')"
-assert_eq "a normal file is deleted afterwards" "deleted" "$(file_state)"
+assert_eq "a normal file is kept, as the session may be unrelated" "kept" "$(file_state)"
+assert_eq "Claude is told which file to delete" "1" "$(context "$out" | grep -cF "delete $tmp/HANDOFF.md")"
+assert_eq "a second session still finds the file" "$out" "$(run_hook startup)"
+
+new_project
+git init -q "$tmp"
+mkdir -p "$tmp/sub/dir"
+echo "root note" > "$tmp/HANDOFF.md"
+assert_eq "a subdirectory start finds the file in the repository root" "1" "$(context "$(run_hook startup "$tmp/sub/dir")" | grep -cxF 'root note')"
+echo "sub note" > "$tmp/sub/dir/HANDOFF.md"
+assert_eq "a file in the start directory wins over the root" "1" "$(context "$(run_hook startup "$tmp/sub/dir")" | grep -cxF 'sub note')"
+
+new_project
+mkdir "$tmp/sub"
+echo "note" > "$tmp/HANDOFF.md"
+assert_eq "outside a repository parent directories are not searched" "" "$(run_hook startup "$tmp/sub")"
 
 for source in resume clear compact; do
   new_project
@@ -43,13 +58,13 @@ new_project
 head -c 9000 /dev/zero | tr '\0' 'x' > "$tmp/HANDOFF.md"
 out="$(run_hook startup)"
 assert_eq "a file just under the cap is loaded in full" "1" "$(context "$out" | grep -cE '^x{9000}$')"
-assert_eq "a file just under the cap is deleted afterwards" "deleted" "$(file_state)"
+assert_eq "a file just under the cap is kept" "kept" "$(file_state)"
 
 # 8,500 characters of text, but 17,000 once JSON escapes the quotes.
 new_project
 head -c 8500 /dev/zero | tr '\0' '"' > "$tmp/HANDOFF.md"
 out="$(run_hook startup)"
-assert_eq "a file that only exceeds the cap as JSON is kept" "kept" "$(file_state)"
+assert_eq "Claude is told to read a file that only exceeds the cap as JSON" "1" "$(context "$out" | grep -cF "Read all of $tmp/HANDOFF.md")"
 assert_eq "its output stays under the cap" "yes" "$([[ ${#out} -gt 0 && ${#out} -lt 10000 ]] && echo yes || echo no)"
 
 # 10,000 and 12,000 characters are over Claude Code's cap for hook output, 200,000 also over
@@ -59,7 +74,7 @@ for size in 10000 12000 200000; do
   head -c "$size" /dev/zero | tr '\0' 'x' > "$tmp/HANDOFF.md"
   out="$(run_hook startup)"
   assert_eq "a file of $size characters is kept" "kept" "$(file_state)"
-  assert_eq "Claude is told to read the file of $size characters" "1" "$(context "$out" | grep -cF "$tmp/HANDOFF.md")"
+  assert_eq "Claude is told to read the file of $size characters" "1" "$(context "$out" | grep -cF "Read all of $tmp/HANDOFF.md")"
   assert_eq "the output for $size characters stays under the cap" "yes" "$([[ ${#out} -gt 0 && ${#out} -lt 10000 ]] && echo yes || echo no)"
 done
 

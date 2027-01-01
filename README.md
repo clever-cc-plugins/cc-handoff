@@ -11,14 +11,14 @@ A [Claude Code](https://claude.ai/code) plugin with two skills for handing work 
 
 **`/cc-handoff:handoff`** writes a concise `HANDOFF.md` before you switch machines or end a session. It covers the current state, modified files, test status, open TODOs, and key decisions.
 
-**`/cc-handoff:handoff-install`** documents the handoff convention in a project's `CLAUDE.md`. Pickup works without it: a plugin hook checks for `HANDOFF.md` at the start of every fresh session and continues where the last session stopped.
+**`/cc-handoff:handoff-install`** documents the handoff convention in a project's `CLAUDE.md`. Pickup works without it: a plugin hook checks for `HANDOFF.md` at the start of every fresh session, and Claude can continue where the last session stopped.
 
 ## At a Glance
 
-| Skill                         | Use it when                                                | What it does                                                                                                                                    |
-| ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/cc-handoff:handoff`         | Ending a session or switching machines                     | Writes `HANDOFF.md` with the current state, modified files, test status, open TODOs, and key decisions                                          |
-| `/cc-handoff:handoff-install` | You want the convention documented in a project (optional) | Adds a `## Handoff` section to the project's `CLAUDE.md` that documents the convention. The plugin hook handles the actual reading and deleting |
+| Skill                         | Use it when                                                | What it does                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `/cc-handoff:handoff`         | Ending a session or switching machines                     | Writes `HANDOFF.md` with the current state, modified files, test status, open TODOs, and key decisions                             |
+| `/cc-handoff:handoff-install` | You want the convention documented in a project (optional) | Adds a `## Handoff` section to the project's `CLAUDE.md` that documents the convention. The plugin hook handles the actual loading |
 
 ## Table of Contents
 
@@ -46,7 +46,7 @@ Switching machines (laptop to desktop, local to a remote box, one collaborator t
 `cc-handoff` makes the handoff explicit and structured:
 
 - **`/cc-handoff:handoff`** captures a snapshot at the end of a session. It includes only the sections that have content, and it's specific enough to act on ("Login endpoint returns 401 because JWT secret is missing from `.env.example`", not "auth is broken").
-- A plugin hook makes the pickup automatic. At the start of every fresh session, it checks for `HANDOFF.md`, loads the contents into context, and deletes the file, so the next session on the same machine doesn't consume it a second time.
+- A plugin hook makes the pickup automatic. At the start of every fresh session, it checks for `HANDOFF.md` and loads the contents into context. Claude deletes the file once it takes up that work, so a later session doesn't pick it up a second time. Unrelated sessions leave it alone.
 
 ## Installation
 
@@ -97,8 +97,10 @@ The skill will:
 
 1. Check that the project has a `CLAUDE.md`. If not, it tells you and stops, because handoff documentation needs a working project config.
 2. Check whether a `## Handoff` section already exists. If so, it tells you and stops instead of duplicating the section.
-3. Add a `## Handoff` section to `CLAUDE.md`, placed after the existing sections (before any Reference Documents section, if present). The section documents the convention: a plugin hook loads `HANDOFF.md` into context and deletes it at session start, and Claude continues where the last session stopped.
+3. Add a `## Handoff` section to `CLAUDE.md`, placed after the existing sections (before any Reference Documents section, if present). The section documents the convention: a plugin hook loads `HANDOFF.md` into context at session start, and Claude deletes the file when it continues where the last session stopped.
 4. Confirm what changed.
+
+If you ran this skill with version 1.2.3 or earlier, the section in your `CLAUDE.md` still says that the hook deletes the file. Pickup works anyway. To update the wording, remove the section and run the skill again.
 
 ### `/cc-handoff:handoff`: Before Ending a Session
 
@@ -120,9 +122,13 @@ After writing the file, the skill reminds you to commit and push before you swit
 
 ### Resuming on Another Machine
 
-Pull the latest commit and start Claude Code as usual. A plugin hook checks for `HANDOFF.md` when a fresh session starts, loads it into context, and deletes it. If the file is too long for hook output (roughly 9,000 characters or more), the hook leaves it in place and asks Claude to read and delete it, because Claude Code shortens long hook output. Resumed sessions are left alone, and no per-project setup is required. Claude continues where the last session stopped and tells you that context was restored.
+Pull the latest commit and start Claude Code as usual. A plugin hook checks for `HANDOFF.md` when a fresh session starts, first in the directory you started in, then in the root of the Git repository, and loads it into context. If the file is too long for hook output (roughly 9,000 characters or more), the hook asks Claude to read it instead, because Claude Code shortens long hook output. Resumed sessions are left alone, and no per-project setup is required.
 
-The hook only deletes the local working-tree copy. If you committed `HANDOFF.md`, commit and push the deletion too (`git add -A && git commit -m "chore: consume handoff" && git push`). Otherwise the file reappears the next time this or another machine pulls that commit, and a session consumes it again.
+Tell Claude to continue, and it deletes the file, carries on where the last session stopped, and tells you that context was restored. Depending on your permission settings, Claude Code may ask you to approve the deletion, for example when you started in a subdirectory and the file is in the repository root.
+
+The hook itself never deletes anything, because it can't tell which session is meant to continue the work. If a session has another task, such as a scheduled `claude -p` run or a parallel session, Claude is told to leave the file in place for the session that needs it.
+
+Claude only deletes the local working-tree copy. If you committed `HANDOFF.md`, commit and push the deletion too (`git add -A && git commit -m "chore: consume handoff" && git push`). Otherwise the file reappears the next time this or another machine pulls that commit, and a session may pick it up again.
 
 ### Recommended Workflow
 
@@ -134,7 +140,7 @@ End of session:    /cc-handoff:handoff            # snapshot the state to HANDOF
                    git add -A && git commit && git push
 
 New machine:       git pull
-                   ... the plugin hook reads HANDOFF.md at startup and you carry on ...
+                   ... the plugin hook loads HANDOFF.md at startup; say "continue" ...
 ```
 
 ## What `HANDOFF.md` Looks Like
@@ -171,7 +177,7 @@ Chose short-lived (15 min) access tokens + refresh tokens over long-lived
 JWTs, to keep revocation possible without a server-side session store.
 ```
 
-`HANDOFF.md` is short-lived by design. One session writes it, and the next session reads and deletes it. It's no permanent changelog. You can commit it if you like, but don't be surprised when it disappears after the next session resumes.
+`HANDOFF.md` is short-lived by design. One session writes it, and the session that continues the work deletes it. It's no permanent changelog. You can commit it if you like, but don't be surprised when it disappears once a session has taken up the work.
 
 ## Compatibility
 

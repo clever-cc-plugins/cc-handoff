@@ -18,9 +18,9 @@ before any Reference Documents section if one exists.
 ## Handoff
 
 Before ending a session, the user may invoke `/handoff` to create a machine-transfer summary.
-On session start, a plugin hook automatically checks for HANDOFF.md, loads its contents into
-context, and deletes the file. If handoff context appears at the start of a session, continue
-from where it left off and let the user know context was restored.
+On session start, a plugin hook automatically checks for HANDOFF.md and loads its contents into
+context. When the user wants to continue that work, delete the file, continue from where it left
+off, and let the user know context was restored. In an unrelated session, leave the file in place.
 ```
 
 ## Rules
