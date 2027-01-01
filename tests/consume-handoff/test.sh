@@ -58,6 +58,7 @@ new_project
 head -c 9000 /dev/zero | tr '\0' 'x' > "$tmp/HANDOFF.md"
 out="$(run_hook startup)"
 assert_eq "a file just under the cap is loaded in full" "1" "$(context "$out" | grep -cE '^x{9000}$')"
+assert_eq "a file just under the cap is kept" "kept" "$(file_state)"
 
 # 8,500 characters of text, but 17,000 once JSON escapes the quotes.
 new_project

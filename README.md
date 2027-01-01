@@ -100,6 +100,8 @@ The skill will:
 3. Add a `## Handoff` section to `CLAUDE.md`, placed after the existing sections (before any Reference Documents section, if present). The section documents the convention: a plugin hook loads `HANDOFF.md` into context at session start, and Claude deletes the file when it continues where the last session stopped.
 4. Confirm what changed.
 
+If you ran this skill with version 1.2.3 or earlier, the section in your `CLAUDE.md` still says that the hook deletes the file. Pickup works anyway. To update the wording, remove the section and run the skill again.
+
 ### `/cc-handoff:handoff`: Before Ending a Session
 
 Run it whenever you're about to switch machines, end a session, or just want to save progress:
