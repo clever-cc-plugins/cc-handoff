@@ -21,7 +21,7 @@ Reusable Claude Code skills for handing off work between machines, distributed a
 | `.gitignore`                                         | Git ignore patterns                                                                         |
 | `CLAUDE.md`                                          | Project instructions, loaded every message                                                  |
 | `plugins/cc-handoff/.claude-plugin/plugin.json`      | Plugin manifest for the cc-handoff plugin                                                   |
-| `plugins/cc-handoff/hooks/consume-handoff.sh`        | SessionStart hook: reads and deletes HANDOFF.md automatically                               |
+| `plugins/cc-handoff/hooks/consume-handoff.sh`        | SessionStart hook: loads HANDOFF.md; Claude deletes it on taking up the work                |
 | `plugins/cc-handoff/hooks/hooks.json`                | Registers the SessionStart handoff-consumption hook                                         |
 | `plugins/cc-handoff/skills/handoff-install/SKILL.md` | Skill: Wire handoff conventions into a project's CLAUDE.md                                  |
 | `plugins/cc-handoff/skills/handoff/SKILL.md`         | Skill: Write a HANDOFF.md summary before switching machines                                 |
