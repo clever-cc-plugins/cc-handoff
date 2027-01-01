@@ -26,6 +26,7 @@ A [Claude Code](https://claude.ai/code) plugin with two skills for handing work 
   - [At a Glance](#at-a-glance)
   - [Table of Contents](#table-of-contents)
   - [What Problem Does This Solve?](#what-problem-does-this-solve)
+  - [When a Built-In Feature Is the Better Choice](#when-a-built-in-feature-is-the-better-choice)
   - [Installation](#installation)
     - [Keeping Skills Current](#keeping-skills-current)
     - [Uninstalling](#uninstalling)
@@ -47,6 +48,24 @@ Switching machines (laptop to desktop, local to a remote box, one collaborator t
 
 - **`/cc-handoff:handoff`** captures a snapshot at the end of a session. It includes only the sections that have content, and it's specific enough to act on ("Login endpoint returns 401 because JWT secret is missing from `.env.example`", not "auth is broken").
 - A plugin hook makes the pickup automatic. At the start of every fresh session, it checks for `HANDOFF.md` and loads the contents into context. Claude deletes the file once it takes up that work, so a later session doesn't pick it up a second time. Unrelated sessions leave it alone.
+
+## When a Built-In Feature Is the Better Choice
+
+Claude Code can carry a whole conversation over in several situations. If one of these fits, you don't need this plugin:
+
+| Your situation                                                         | Use                                                                                                                            |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Same machine, later                                                    | `claude --resume`, which reads that machine's local session history                                                            |
+| Cloud session, continue in your terminal                               | [`claude --teleport`](https://code.claude.com/docs/en/claude-code-on-the-web#continue-a-cloud-session-in-your-terminal)        |
+| Local session in the desktop app, continue in the cloud                | **Continue in cloud** in the [desktop app's](https://code.claude.com/docs/en/desktop#continue-in-another-surface) session menu |
+| Local session, steer it from another device while the machine stays on | [Remote Control](https://code.claude.com/docs/en/remote-control)                                                               |
+
+`cc-handoff` is for what's left:
+
+- **Moving work through Git** between two local machines, from a terminal session to another environment, or to a collaborator.
+- **Starting with a clean context** from a short written state instead of the full conversation.
+
+It stays that small on purpose. `HANDOFF.md` is a one-shot file that gets deleted on pickup, so it's the wrong place for lasting notes per topic. Keep those in your project's docs or issue tracker.
 
 ## Installation
 
