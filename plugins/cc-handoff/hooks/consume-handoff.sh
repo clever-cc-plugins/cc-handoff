@@ -29,10 +29,10 @@ to_json() {
 
 content=$(cat "$file") || exit 0
 
-found="A HANDOFF.md file from a previous session was found at $file. It has not been deleted, because this session may not be the one meant to continue that work."
-rules="- If the user wants to continue that work: delete $file so a later session doesn't pick it up again, continue from where the last session left off, and let the user know context was restored.
-- If the user asks for something unrelated, or this is an automated run with its own task: leave the file in place, don't act on the handoff, and do only what was asked.
-- If it is unclear (for example, the user only says hello): mention the handoff and ask whether to continue it. Keep the file until they say yes."
+found="A HANDOFF.md file from a previous session was found at $file. It is still there, because this session may not be the one meant to continue that work."
+rules="- If the user wants to continue that work: read the file again. If it changed since you loaded it, another session wrote a newer handoff: keep it and ask which one to continue. Otherwise delete it so no later session picks it up, continue where the last session left off, and tell the user context was restored.
+- If the user asks for something unrelated, or this is an automated run with its own task: leave the file and do only what was asked.
+- If unclear (for example, the user only says hello): mention the handoff and ask whether to continue it. Keep the file until they say yes."
 
 output=$(to_json "$found"$'\n\n'"$rules"$'\n\n---\n\n'"$content") || exit 0
 

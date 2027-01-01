@@ -124,7 +124,7 @@ After writing the file, the skill reminds you to commit and push before you swit
 
 Pull the latest commit and start Claude Code as usual. A plugin hook checks for `HANDOFF.md` when a fresh session starts, first in the directory you started in, then in the root of the Git repository, and loads it into context. If the file is too long for hook output (roughly 9,000 characters or more), the hook asks Claude to read it instead, because Claude Code shortens long hook output. Resumed sessions are left alone, and no per-project setup is required.
 
-Tell Claude to continue, and it deletes the file, carries on where the last session stopped, and tells you that context was restored. Depending on your permission settings, Claude Code may ask you to approve the deletion, for example when you started in a subdirectory and the file is in the repository root.
+Tell Claude to continue, and it deletes the file, carries on where the last session stopped, and tells you that context was restored. If another session has written a newer `HANDOFF.md` in the meantime, Claude keeps it and asks which one to continue. Depending on your permission settings, Claude Code may ask you to approve the deletion, for example when you started in a subdirectory and the file is in the repository root.
 
 The hook itself never deletes anything, because it can't tell which session is meant to continue the work. If a session has another task, such as a scheduled `claude -p` run or a parallel session, Claude is told to leave the file in place for the session that needs it.
 

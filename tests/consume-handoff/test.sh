@@ -31,7 +31,8 @@ printf '# Handoff\n\nFix "auth" für $USER\n' > "$tmp/HANDOFF.md"
 out="$(run_hook startup)"
 assert_eq "a normal file is loaded into context" "1" "$(context "$out" | grep -cF 'Fix "auth" für $USER')"
 assert_eq "a normal file is kept, as the session may be unrelated" "kept" "$(file_state)"
-assert_eq "Claude is told which file to delete" "1" "$(context "$out" | grep -cF "delete $tmp/HANDOFF.md")"
+assert_eq "Claude is told where the file is" "1" "$(context "$out" | grep -cF "$tmp/HANDOFF.md")"
+assert_eq "Claude is told to check the file for a newer handoff, then delete it" "1" "$(context "$out" | grep -cF "read the file again. If it changed since you loaded it, another session wrote a newer handoff: keep it and ask which one to continue. Otherwise delete it")"
 assert_eq "a second session still finds the file" "$out" "$(run_hook startup)"
 
 new_project
