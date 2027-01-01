@@ -62,8 +62,11 @@ Claude Code can carry a whole conversation over in several situations. If one of
 
 `cc-handoff` is for what's left:
 
-- **Moving work through Git** between two local machines, from a terminal session to another environment, or to a collaborator.
-- **Starting with a clean context** from a short written state instead of the full conversation.
+- **Moving work through Git:**
+  - between two local machines
+  - from a terminal session to another environment
+  - to a collaborator
+- **Starting with a clean context**, even on the same machine, from a short written state instead of the full conversation.
 
 It stays that small on purpose. `HANDOFF.md` is a one-shot file that gets deleted on pickup, so it's the wrong place for lasting notes per topic. Keep those in your project's docs or issue tracker.
 
